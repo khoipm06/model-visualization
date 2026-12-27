@@ -4,53 +4,67 @@ import { renderMechanismHtml } from './mechanism.ts'
 import type { AtlasStore } from './state.ts'
 
 export function renderWalkthrough(container: HTMLElement, store: AtlasStore): void {
-  const s = store.state
+  const { mode, pass } = store.state
   const steps = store.getSteps()
   const active = store.getActiveStep()
 
-  // Keep buttons mounted to preserve keyboard focus and scroll position.
+  // Keep the stage picker mounted so changing stages preserves keyboard focus.
   if (!container.querySelector('#guide-scroll-inner')) {
     container.innerHTML = `
       <div class="guide-drawer-bar">
         <strong>Architecture Guide</strong>
         <button type="button" id="btn-close-guide" aria-label="Close architecture guide">${ICONS.close}<span>Close</span></button>
       </div>
-      <div class="guide-scroll" id="guide-scroll-inner">
+      <nav class="guide-stages" aria-label="Forward pass">
+        <button type="button" aria-label="Previous stage">${ICONS.prev}</button>
+        <select id="guide-step-list" aria-label="Forward pass stage"></select>
+        <button type="button" aria-label="Next stage">${ICONS.next}</button>
+      </nav>
+      <div class="guide-scroll" id="guide-scroll-inner" tabindex="0" role="region" aria-labelledby="guide-title">
         <section class="guide-section" id="guide-active-detail" aria-live="polite"></section>
         <section class="guide-section" id="guide-mechanism"></section>
-        <section class="guide-section">
-          <h2 class="section-heading">Forward Pass Stages</h2>
-          <ol class="step-list" id="guide-step-list"></ol>
-        </section>
       </div>
     `
     container.querySelector('#btn-close-guide')?.addEventListener('click', () => {
       store.setMobileGuideOpen(false)
     })
-
-    const listEl = container.querySelector<HTMLElement>('#guide-step-list')!
-    steps.forEach((st, idx) => {
-      const li = document.createElement('li')
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'step-row'
-      btn.dataset.stepIdx = String(idx)
-      btn.innerHTML = `
-        <span><span class="step-row-index">${String(idx + 1).padStart(2, '0')}</span><span class="step-row-label"></span></span>
-        <span class="step-row-group"></span>
-      `
-      btn.addEventListener('click', () => {
+    const picker = container.querySelector<HTMLSelectElement>('#guide-step-list')!
+    let group: HTMLOptGroupElement | undefined
+    for (const step of steps) {
+      if (group?.label !== step.stageGroup) {
+        group = document.createElement('optgroup')
+        group.label = step.stageGroup
+        picker.append(group)
+      }
+      group.append(new Option('', step.id))
+    }
+    picker.addEventListener('change', () => {
+      store.setPlaying(false)
+      store.selectStepIndex(picker.selectedIndex)
+    })
+    container.querySelectorAll('.guide-stages button').forEach((button, index) => {
+      button.addEventListener('click', () => {
         store.setPlaying(false)
-        store.selectStepIndex(idx)
+        store.stepBy(index === 0 ? -1 : 1)
       })
-      li.appendChild(btn)
-      listEl.appendChild(li)
     })
   }
 
+  const picker = container.querySelector<HTMLSelectElement>('#guide-step-list')!
+  const scroll = container.querySelector<HTMLElement>('#guide-scroll-inner')!
+  const selection = `${mode}/${pass}/${active.id}`
+  if (scroll.dataset.selection === selection) return
+  scroll.dataset.selection = selection
+  steps.forEach((step, index) => {
+    picker.options[index]!.text = `${index + 1}. ${step.shortLabel}`
+  })
+  picker.value = active.id
+  scroll.scrollTop = 0
+
   const detailEl = container.querySelector<HTMLElement>('#guide-active-detail')!
   detailEl.innerHTML = `
-    <h2 class="step-heading">${escapeHtml(active.title)}</h2>
+    <div class="stage-progress">${active.stageGroup} · Stage ${active.index + 1} of ${steps.length}</div>
+    <h2 class="step-heading" id="guide-title">${escapeHtml(active.title)}</h2>
     <p class="step-summary">${escapeHtml(active.summary)}</p>
     <div class="formula-strip">${escapeHtml(active.formulaText)}</div>
     <div class="shape-note">${escapeHtml(active.shapeSummary)}</div>
@@ -58,20 +72,7 @@ export function renderWalkthrough(container: HTMLElement, store: AtlasStore): vo
 
   const mechEl = container.querySelector<HTMLElement>('#guide-mechanism')!
   mechEl.innerHTML = `
-    <h2 class="section-heading">Illustrative Mechanism</h2>
-    ${renderMechanismHtml(active.id, s.mode, s.pass)}
+    <h2 class="section-heading">${active.id === 'embedding' ? 'Your prompt' : 'Worked example'}</h2>
+    ${renderMechanismHtml(active.id, mode, pass)}
   `
-
-  const rows = container.querySelectorAll<HTMLButtonElement>('#guide-step-list .step-row')
-  steps.forEach((st, idx) => {
-    const btn = rows[idx]
-    if (!btn) return
-    const sel = st.id === active.id
-    btn.classList.toggle('is-selected', sel)
-    btn.setAttribute('aria-current', sel ? 'step' : 'false')
-    const labelEl = btn.querySelector('.step-row-label')
-    const groupEl = btn.querySelector('.step-row-group')
-    if (labelEl) labelEl.textContent = st.shortLabel
-    if (groupEl) groupEl.textContent = st.stageGroup
-  })
 }

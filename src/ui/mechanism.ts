@@ -8,11 +8,6 @@ import {
 } from '../model/illustrative.ts'
 import type { ArchMode, PassMode, StepId } from '../model/types.ts'
 
-/**
- * Synchronized illustrative visual mechanism diagram for each architectural stage.
- * Every numeric example is explicitly illustrative—showing structural data flow,
- * causal masking, head sharing, and routing behavior rather than exact weights.
- */
 export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMode): string {
   const ctx = getPassContext(pass)
 
@@ -29,8 +24,8 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
         <div class="token-row">${chips}</div>
         <p class="mech-caption">${
           pass === 'decode'
-            ? 'Decode embeds only position 3 ("on"); positions 0–2 are already cached as keys and values.'
-            : 'Prefill embeds all 3 prompt tokens in parallel as a 3-row matrix.'
+            ? 'Only the blue token needs a new embedding. The earlier positions are already cached.'
+            : 'Positions start at zero. At each position t, the model uses the token ID to look up a row in its embedding table E.'
         }</p>
       </div>
     `
@@ -43,9 +38,9 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
         <div class="bar-list">
           <div class="bar-row"><span>Input x</span><div class="bar-track"><div class="bar-fill is-ochre" style="width:88%"></div></div><span>raw</span></div>
           <div class="bar-row"><span>RMS(x)</span><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><span>scale</span></div>
-          <div class="bar-row"><span>x_norm</span><div class="bar-track"><div class="bar-fill is-teal" style="width:64%"></div></div><span>unit</span></div>
+          <div class="bar-row"><span>x_norm</span><div class="bar-track"><div class="bar-fill is-teal" style="width:64%"></div></div><span>scaled</span></div>
         </div>
-        <p class="mech-caption">Normalizes vector magnitude before ${target} while the raw vector continues along the residual highway.</p>
+        <p class="mech-caption">Divide each number by the root mean square, then apply a learned scale before ${target}.</p>
       </div>
     `
   }
@@ -54,11 +49,11 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
     return `
       <div class="mech-box">
         <div class="bar-list">
-          <div class="bar-row"><span>Q (8h)</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span>rot</span></div>
-          <div class="bar-row"><span>K (2h)</span><div class="bar-track"><div class="bar-fill is-teal" style="width:25%"></div></div><span>rot</span></div>
-          <div class="bar-row"><span>V (2h)</span><div class="bar-track"><div class="bar-fill is-teal" style="width:25%"></div></div><span>raw</span></div>
+          <div class="bar-row"><span>Q × 8</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span>rotate</span></div>
+          <div class="bar-row"><span>K × 2</span><div class="bar-track"><div class="bar-fill is-teal" style="width:25%"></div></div><span>rotate</span></div>
+          <div class="bar-row"><span>V × 2</span><div class="bar-track"><div class="bar-fill is-teal" style="width:25%"></div></div><span>keep</span></div>
         </div>
-        <p class="mech-caption">RoPE rotates Q and K channel pairs by position ${pass === 'decode' ? '3' : '0, 1, 2'} so dot products encode relative distance. Values stay unrotated.</p>
+        <p class="mech-caption">Each head compares tokens independently. Eight query heads share two key heads and two value heads.</p>
       </div>
     `
   }
@@ -68,9 +63,9 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
     const rows = groups
       .map(
         (qs, kvIdx) =>
-          `<div class="bar-row"><span>KV ${kvIdx}</span><div class="token-row">${qs
+          `<div class="head-group"><span>KV ${kvIdx}</span><div class="token-row">${qs
             .map((h) => `<span class="token-cell is-new">Q${h}</span>`)
-            .join('')}</div><span>4:1</span></div>`,
+            .join('')}</div></div>`,
       )
       .join('')
     const slots = ctx.kvTokens
@@ -80,7 +75,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
       <div class="mech-box">
         <div class="bar-list" style="margin-bottom:10px">${rows}</div>
         <div class="token-row">${slots}</div>
-        <p class="mech-caption">Illustrative 8Q : 2KV grouping. Cache holds ${ctx.kvLength} token positions (${pass === 'decode' ? '3 reused + 1 appended' : '3 prefill slots'}).</p>
+        <p class="mech-caption">The cache holds ${ctx.kvLength} positions (${pass === 'decode' ? '3 reused and 1 new' : 'one per prompt token'}).</p>
       </div>
     `
   }
@@ -93,7 +88,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
         const cells = r.weights
           .map((w) => {
             if (w === null) return '<td class="is-masked">mask</td>'
-            const bg = `rgba(37, 84, 138, ${(0.12 + w * 0.55).toFixed(2)})`
+            const bg = `rgba(37, 84, 138, ${(0.08 + w * 0.38).toFixed(2)})`
             return `<td class="is-active-cell" style="background:${bg}">${w.toFixed(2)}</td>`
           })
           .join('')
@@ -106,7 +101,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
           <thead><tr><th scope="col">Q \\ K</th>${headers}</tr></thead>
           <tbody>${body}</tbody>
         </table>
-        <p class="mech-caption">Illustrative softmax weights (each row sums to 1.00). Diagonal is allowed; future keys above it are masked.</p>
+        <p class="mech-caption">Layer 0, head 0. Rows are queries (Q) and columns are keys (K). Darker cells carry more weight.</p>
       </div>
     `
   }
@@ -122,7 +117,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
     return `
       <div class="mech-box">
         <div class="bar-list">${bars}</div>
-        <p class="mech-caption">Illustrative Value blend for query "${escapeHtml(lastRow.queryToken)}" before all 8 heads project through W_o.</p>
+        <p class="mech-caption">Head 0 in layer 0 mixes these values for “${escapeHtml(lastRow.queryToken)}”.</p>
       </div>
     `
   }
@@ -133,11 +128,11 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
     return `
       <div class="mech-box">
         <div class="token-row">
-          <span class="token-cell is-cached">Residual highway</span>
+          <span class="token-cell is-cached">Saved input</span>
           <span class="token-cell">+</span>
           <span class="token-cell is-new">${sub}</span>
         </div>
-        <p class="mech-caption">Pre-norm residual addition updates the stream without passing the main highway through normalization.${extra}</p>
+        <p class="mech-caption">Add matching entries in the two vectors.${extra}</p>
       </div>
     `
   }
@@ -151,7 +146,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
             <div class="bar-row"><span>Up</span><div class="bar-track"><div class="bar-fill is-ochre" style="width:100%"></div></div><span>64d</span></div>
             <div class="bar-row"><span>Down</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span>32d</span></div>
           </div>
-          <p class="mech-caption">Every token uses 100% of the SwiGLU MLP parameters: SiLU(Gate) multiplies Up element-wise, then projects back down.</p>
+          <p class="mech-caption">The Swish function (SiLU) shapes the gate. Multiply each gate value by its matching Up feature (⊙), then reduce 64 features to 32.</p>
         </div>
       `
     }
@@ -166,7 +161,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
       <div class="mech-box">
         <div class="expert-grid" style="margin-bottom:8px">${cells}</div>
         <div class="token-row"><span class="token-cell is-cached">${escapeHtml(moe.sharedLabel)}</span></div>
-        <p class="mech-caption">Illustrative routing for "${escapeHtml(moe.token)}": 2 of 16 routed experts active (${moe.idleCount} idle) plus the always-on shared expert.${mode === 'compare' ? ' Compare against the full Dense SwiGLU track behind it.' : ''}</p>
+        <p class="mech-caption">The default synthetic Lab run routes the last token, “${escapeHtml(moe.token)}”, to two experts in layer 0. Percentages show their shares of the routed output.${mode === 'compare' ? ' The dense track uses a Swish-gated linear unit (SwiGLU) to weight each feature.' : ''}</p>
       </div>
     `
   }
@@ -188,7 +183,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
   const renderBars = (list: ReturnType<typeof getOutputDistribution>, accentClass: string) =>
     list
       .map((c, idx) => {
-        const pct = Math.round(c.prob * 100)
+        const pct = (c.prob * 100).toFixed(1)
         return `<div class="bar-row"><span>"${escapeHtml(c.token)}"</span><div class="bar-track"><div class="bar-fill ${idx === 0 ? accentClass : 'is-ochre'}" style="width:${pct}%"></div></div><span>${pct}%</span></div>`
       })
       .join('')
@@ -202,7 +197,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
         <div class="bar-list" style="margin-bottom:12px">${renderBars(denseDist, '')}</div>
         <div class="mono" style="margin-bottom:5px;color:var(--ink)">MoE track</div>
         <div class="bar-list">${renderBars(moeDist, 'is-teal')}</div>
-        <p class="mech-caption">Side-by-side illustrative softmax distributions for ${pass === 'prefill' ? 'prompt "The cat sat"' : 'cached prefix "The cat sat on"'}.</p>
+        <p class="mech-caption">Both tracks show the five most likely tokens from the default synthetic Lab run.</p>
       </div>
     `
   }
@@ -211,7 +206,7 @@ export function renderMechanismHtml(stepId: StepId, mode: ArchMode, pass: PassMo
   return `
     <div class="mech-box">
       <div class="bar-list">${renderBars(dist, '')}</div>
-      <p class="mech-caption">Illustrative next-token distribution after softmax${pass === 'prefill' ? '. Switch pass to Decode (KV) to feed "on" back in.' : ' for prefix "The cat sat on".'}</p>
+      <p class="mech-caption">The default synthetic Lab run scores all 16 tokens. Only the five highest probabilities appear here.</p>
     </div>
   `
 }
