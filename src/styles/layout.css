@@ -206,3 +206,16 @@
     font-size: 0.8rem;
   }
 }
+
+#open-lab {
+  color: var(--accent-blue);
+  font-weight: 600;
+  padding: 6px 4px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#open-lab:hover, #open-lab:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

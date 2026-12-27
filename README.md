@@ -10,6 +10,15 @@ Explore how a decoder-only transformer produces the next token. Select a block i
 
 Drag to orbit, scroll to zoom and select a label or tensor to move closer. Use **Space** to play or pause, **←** and **→** to step, **R** to reset the camera and **F** to enter Focus. **Escape** returns to the walkthrough.
 
+## Inspect an inference run
+
+Select **Inference lab** to open the selected guide operation in a four-layer model with synthetic weights. The model runs locally on the CPU. In Compare, the lab starts on the Dense track.
+
+- **Inspect** explains the current operation. Change the depth to see equations, tensor values or implementation details.
+- **Memory** shows the KV cache. In MoE, adjust the number of resident experts per layer and compare cache hits and transfers. **HW** and the timeline use simulated hardware costs.
+- **Profiles** estimates memory for Llama and Qwen architectures from metadata. Import a local Hugging Face `config.json` to inspect a supported configuration.
+- **Save/Load** exports and restores experiments as JSON. A share link carries configuration settings only.
+
 ## Run locally
 
 Use Node.js 24 or newer, npm and a WebGL 2 browser.

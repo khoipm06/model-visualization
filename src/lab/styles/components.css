@@ -1,0 +1,256 @@
+/* Accessible single-row scrolling tabs */
+.tablist {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  padding: 0 4px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.tablist [role='tab'] {
+  flex: none;
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.tablist [role='tab']:hover {
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.tablist [role='tab'][aria-selected='true'] {
+  color: var(--ink);
+  background: transparent;
+  font-weight: 600;
+}
+
+.tablist [role='tab'][aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 4px 0;
+  border-block-end: 3px solid var(--sem-attention);
+}
+
+.panel-scroll {
+  padding: 10px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Cards & Badges */
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.card h2, .card h3 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-computed { background: var(--badge-comp-bg); color: var(--badge-comp-ink); border-color: var(--badge-comp-bd); }
+.badge-analytic { background: var(--badge-ana-bg); color: var(--badge-ana-ink); border-color: var(--badge-ana-bd); }
+.badge-simulated { background: var(--badge-sim-bg); color: var(--badge-sim-ink); border-color: var(--badge-sim-bd); }
+.badge-error { background: var(--badge-err-bg); color: var(--badge-err-ink); border-color: var(--badge-err-bd); }
+
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.stat-cell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 7px;
+}
+
+.stat-label {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  display: block;
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+/* Tree items & Guided Investigation — never clip text! */
+.tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tree-btn {
+  width: 100%;
+  min-inline-size: 0;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: transparent;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.tree-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+}
+
+.tree-btn.is-active,
+.tree-btn.is-active:hover:not(:disabled) {
+  background: var(--tree-active-bg);
+  color: var(--tree-active-ink);
+  border-color: var(--tree-active-border);
+  font-weight: 600;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+/* Equation & Code blocks */
+.math-box {
+  background: var(--math-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  overflow-x: auto;
+  text-align: center;
+  color: var(--ink);
+}
+
+.code-box {
+  margin: 0;
+  padding: 8px;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Dense matrix Canvas Heatmap */
+.heatmap-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.heatmap-canvas {
+  width: 100%;
+  height: 156px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  display: block;
+  background: var(--bg-surface);
+}
+
+.heatmap-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  gap: 6px;
+}
+
+.heatmap-gradient {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #2563eb, #94a3b8 50%, #e11d48);
+  border: 1px solid var(--border);
+}
+
+/* Data tables */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.data-table caption {
+  text-align: left;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 4px 5px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: var(--bg-surface);
+}
