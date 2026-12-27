@@ -1,6 +1,8 @@
 # Model Lab
 
-Explore how a decoder-only transformer produces the next token. Select a block in the 3D model to see its inputs, its operation and where its output goes. The examples use illustrative values and run entirely in the browser.
+[Open Model Lab](https://khoipm06.github.io/model-visualization/) to explore how a decoder-only transformer produces the next token. Select a block in the 3D model to see its inputs, its operation and where its output goes. The examples use illustrative values and run entirely in the browser.
+
+[![Dense and mixture-of-experts feed-forward layers during decoding](assets/compare.webp)](https://khoipm06.github.io/model-visualization/?mode=compare&pass=decode&step=ffn_block)
 
 ## Explore the model
 
@@ -10,9 +12,11 @@ Explore how a decoder-only transformer produces the next token. Select a block i
 
 Drag to orbit, scroll to zoom and select a label or tensor to move closer. Use **Space** to play or pause, **←** and **→** to step, **R** to reset the camera and **F** to enter Focus. **Escape** returns to the walkthrough.
 
+[![Causal attention in the dense model during prefill](assets/attention.webp)](https://khoipm06.github.io/model-visualization/?mode=dense&pass=prefill&step=causal_attn)
+
 ## Inspect an inference run
 
-Select **Inference lab** to open the selected guide operation in a four-layer model with synthetic weights. The model runs locally on the CPU. In Compare, the lab starts on the Dense track.
+Guide and Lab use the same four-layer model with synthetic weights by default. Select **Inference lab** to inspect the current operation on the CPU. In Compare, Lab starts on the Dense track. After experimenting in Lab, select **Resume Guide** to return to the walkthrough.
 
 - **Inspect** explains the current operation. Change the depth to see equations, tensor values or implementation details.
 - **Memory** shows the KV cache. In MoE, adjust the number of resident experts per layer and compare cache hits and transfers. **HW** and the timeline use simulated hardware costs.
