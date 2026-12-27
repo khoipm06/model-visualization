@@ -344,7 +344,7 @@ function buildTrack(args: {
     [[STAGE_X.probabilities, 0.58 + probs[0]!.prob * 3.8, -1.7], [STAGE_X.embedding - 0.22, 3, 0]],
     ACCENT_SWATCHES.blue.color, 0.065, zOffset, 'probabilities', stepCurves, 6.3,
   )
-  pushLabel('out', 'probabilities', `Next: "${probs[0]?.token ?? '?'}"`, `${Math.round((probs[0]?.prob ?? 0) * 100)}% illustrative`, STAGE_X.probabilities, 4.6, 0)
+  pushLabel('out', 'probabilities', `Next: "${probs[0]?.token ?? '?'}"`, `${(probs[0]!.prob * 100).toFixed(1)}% · default model`, STAGE_X.probabilities, 4.6, 0)
 
   return root
 }

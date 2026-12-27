@@ -70,3 +70,18 @@ test('GQA 8:2 grouping, MoE top-2 tie-breaking, and output probabilities preserv
   assert.equal(outPre[0]!.token, 'on')
   assert.equal(outDec[0]!.token, 'the')
 })
+
+test('guide matches the default lab predictions and last-token routing', () => {
+  for (const [pass, dense, moe, experts] of [
+    ['prefill', '96.9', '96.8', [3, 10]],
+    ['decode', '93.7', '93.8', [4, 13]],
+  ] as const) {
+    for (const mode of ['dense', 'moe'] as const) {
+      const predictions = getOutputDistribution(pass, mode)
+      assert.equal(predictions.length, 5)
+      assert.equal((predictions[0]!.prob * 100).toFixed(1), mode === 'dense' ? dense : moe)
+      assert.ok(predictions.reduce((sum, c) => sum + c.prob, 0) < 1, 'Other tokens retain probability mass')
+    }
+    assert.deepEqual(getMoeRouting(pass).activeExperts, experts)
+  }
+})

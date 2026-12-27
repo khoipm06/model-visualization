@@ -1,3 +1,5 @@
+import { routeTopK, runModel } from '../lab/core/engine.ts'
+import { DEFAULT_MODEL_CONFIG, DEFAULT_PROMPT_TOKENS, VOCABULARY } from '../lab/core/weights.ts'
 import type {
   ArchMode,
   CausalRow,
@@ -8,18 +10,41 @@ import type {
 } from './types.ts'
 
 export const ARCH_CONSTANTS = Object.freeze({
-  layers: 4,
-  qHeads: 8,
-  kvHeads: 2,
-  headDim: 4,
-  modelDim: 32,
-  denseFfnDim: 64,
-  moeExperts: 16,
-  moeTopK: 2,
+  ...DEFAULT_MODEL_CONFIG,
+  modelDim: DEFAULT_MODEL_CONFIG.qHeads * DEFAULT_MODEL_CONFIG.headDim,
+  denseFfnDim: DEFAULT_MODEL_CONFIG.ffnDim,
 })
 
-const PROMPT_TOKENS = ['The', 'cat', 'sat'] as const
+const PROMPT_TOKENS = DEFAULT_PROMPT_TOKENS.map(id => VOCABULARY[id]!)
 const DECODE_TOKEN = 'on'
+
+// Retain only the small slices used by the guide, not the full execution trace.
+function runExample(mode: 'dense' | 'moe') {
+  const run = runModel({
+    mode, config: DEFAULT_MODEL_CONFIG, tokens: DEFAULT_PROMPT_TOKENS,
+    generate: 2, seed: 42, temperature: 0, topK: 5, useCache: true,
+    intervention: { muteHead: null, forceExpert: null },
+  })
+  function readPass(phase: PassMode) {
+    const events = run.events.filter(e => e.phase === phase)
+    const probabilities = events.find(e => e.op === 'probabilities')!.output.data
+    const router = events.find(e => e.op === 'router_logits' && e.layer === 0)
+    const attention = events.find(e => e.op === 'attention' && e.layer === 0)!.output
+    return {
+      predictions: Array.from(probabilities, (prob, id) => ({ token: VOCABULARY[id]!, prob }))
+        .sort((a, b) => b.prob - a.prob).slice(0, 5),
+      scores: Array.from(router?.output.data.slice(-ARCH_CONSTANTS.moeExperts) ?? []),
+      attention: attention.data,
+    }
+  }
+  return { prefill: readPass('prefill'), decode: readPass('decode') }
+}
+
+const examples: Partial<Record<'dense' | 'moe', ReturnType<typeof runExample>>> = {}
+
+function example(mode: 'dense' | 'moe', pass: PassMode) {
+  return (examples[mode] ??= runExample(mode))[pass]
+}
 
 export function getPassContext(pass: PassMode): PassContext {
   if (pass === 'prefill') {
@@ -47,48 +72,28 @@ export function getGqaGroups(): readonly (readonly number[])[] {
   )
 }
 
-/**
- * Strictly causal illustrative attention weights (lower-triangular including diagonal).
- * Future positions (k > absPos) are null (masked); active row probabilities sum to 1.00.
- */
+// Both tracks share the first layer's attention. Show query head zero.
 export function getCausalAttentionGrid(pass: PassMode): readonly CausalRow[] {
-  if (pass === 'prefill') {
-    return [
-      { queryToken: 'The', absPos: 0, weights: [1.0, null, null] },
-      { queryToken: 'cat', absPos: 1, weights: [0.38, 0.62, null] },
-      { queryToken: 'sat', absPos: 2, weights: [0.16, 0.34, 0.5] },
-    ]
-  }
-  return [
-    { queryToken: 'on', absPos: 3, weights: [0.12, 0.24, 0.41, 0.23] },
-  ]
+  const ctx = getPassContext(pass)
+  const { attention } = example('dense', pass)
+  return ctx.activeTokens.map((queryToken, row) => {
+    const absPos = ctx.startPos + row
+    const offset = row * ARCH_CONSTANTS.qHeads * ctx.kvLength
+    const weights = ctx.kvTokens.map((_, k) => k > absPos ? null : attention[offset + k]!)
+    return { queryToken, absPos, weights }
+  })
 }
 
-/**
- * Illustrative MoE top-2 routing with ascending-index tie-break and normalized pair weights,
- * alongside one always-active shared expert.
- */
 export function selectTopKExperts(scores: readonly number[], k = ARCH_CONSTANTS.moeTopK): {
   readonly indices: readonly number[]
   readonly weights: readonly number[]
 } {
-  const ranked = scores
-    .map((score, index) => ({ score, index }))
-    .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.index - b.index))
-    .slice(0, k)
-  const maxS = Math.max(...ranked.map((r) => r.score))
-  const exps = ranked.map((r) => Math.exp(r.score - maxS))
-  const sum = exps.reduce((a, b) => a + b, 0)
-  return {
-    indices: ranked.map((r) => r.index),
-    weights: exps.map((e) => e / sum),
-  }
+  const result = routeTopK(Float32Array.from(scores), 1, scores.length, k, null)
+  return { indices: Array.from(result.indices), weights: Array.from(result.weights) }
 }
 
 export function getMoeRouting(pass: PassMode): MoeRoutingSample {
-  const scores = pass === 'prefill'
-    ? [0.18, 0.22, 1.48, 0.31, 0.14, 0.52, 0.27, 0.11, 0.35, 0.19, 0.44, 1.03, 0.25, 0.16, 0.39, 0.21]
-    : [0.21, 0.15, 0.46, 0.29, 0.18, 1.34, 0.24, 0.19, 0.31, 0.22, 0.37, 1.18, 0.28, 0.13, 0.33, 0.17]
+  const { scores } = example('moe', pass)
   const { indices, weights } = selectTopKExperts(scores, 2)
   return {
     token: pass === 'prefill' ? 'sat' : 'on',
@@ -101,38 +106,7 @@ export function getMoeRouting(pass: PassMode): MoeRoutingSample {
 }
 
 export function getOutputDistribution(pass: PassMode, mode: ArchMode): readonly NextTokenCandidate[] {
-  if (pass === 'prefill') {
-    return mode === 'moe'
-      ? [
-          { token: 'on', prob: 0.71 },
-          { token: 'in', prob: 0.13 },
-          { token: 'quietly', prob: 0.08 },
-          { token: 'down', prob: 0.05 },
-          { token: 'here', prob: 0.03 },
-        ]
-      : [
-          { token: 'on', prob: 0.68 },
-          { token: 'in', prob: 0.14 },
-          { token: 'quietly', prob: 0.09 },
-          { token: 'down', prob: 0.06 },
-          { token: 'here', prob: 0.03 },
-        ]
-  }
-  return mode === 'moe'
-    ? [
-        { token: 'the', prob: 0.76 },
-        { token: 'a', prob: 0.13 },
-        { token: 'soft', prob: 0.05 },
-        { token: 'warm', prob: 0.04 },
-        { token: 'my', prob: 0.02 },
-      ]
-    : [
-        { token: 'the', prob: 0.74 },
-        { token: 'a', prob: 0.14 },
-        { token: 'soft', prob: 0.06 },
-        { token: 'warm', prob: 0.04 },
-        { token: 'my', prob: 0.02 },
-      ]
+  return example(mode === 'moe' ? 'moe' : 'dense', pass).predictions
 }
 
 /**
