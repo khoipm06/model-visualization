@@ -1,3 +1,5 @@
+@import '../../styles/math.css';
+
 /* Accessible single-row scrolling tabs */
 .tablist {
   display: flex;
@@ -172,10 +174,6 @@
   background: var(--math-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 8px;
-  overflow-x: auto;
-  text-align: center;
-  color: var(--ink);
 }
 
 .code-box {

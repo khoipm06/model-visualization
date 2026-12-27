@@ -21,6 +21,11 @@ export interface CameraPose {
   readonly lookAt: readonly [number, number, number]
 }
 
+export interface GuideEquation {
+  readonly tex: string
+  readonly note: string
+}
+
 export interface StepSpec {
   readonly id: StepId
   readonly index: number
@@ -29,7 +34,7 @@ export interface StepSpec {
   readonly accent: AccentRole
   readonly stageGroup: 'Input' | 'Attention' | 'Feed-Forward' | 'Output'
   readonly summary: string
-  readonly formulaText: string
+  readonly equations: readonly GuideEquation[]
   readonly shapeSummary: string
   readonly inputSteps: readonly StepId[]
   readonly camera: CameraPose

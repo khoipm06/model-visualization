@@ -1,3 +1,5 @@
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
 import { escapeHtml } from '../model/illustrative.ts'
 import { ICONS } from './icons.ts'
 import { renderMechanismHtml } from './mechanism.ts'
@@ -66,7 +68,10 @@ export function renderWalkthrough(container: HTMLElement, store: AtlasStore): vo
     <div class="stage-progress">${active.stageGroup} · Stage ${active.index + 1} of ${steps.length}</div>
     <h2 class="step-heading" id="guide-title">${escapeHtml(active.title)}</h2>
     <p class="step-summary">${escapeHtml(active.summary)}</p>
-    <div class="formula-strip">${escapeHtml(active.formulaText)}</div>
+    <div class="formula-strip">${active.equations.map(({ tex, note }) =>
+      katex.renderToString(tex, { displayMode: true }) +
+      `<p class="formula-note">${escapeHtml(note)}</p>`
+    ).join('')}</div>
     <div class="shape-note">${escapeHtml(active.shapeSummary)}</div>
   `
 

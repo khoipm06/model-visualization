@@ -207,7 +207,7 @@ export function executeMoeLayer(args: {
   }
   record(
     'moe_experts', 'Grouped expert work', 'ffn', [permuted, ...activeWeightTensors], groupedOut,
-    tex`E_e(z) = W_{\text{down}}^{(e)}(\operatorname{SiLU}(z W_{\text{gate}}^{(e)}) \odot z W_{\text{up}}^{(e)})`,
+    tex`\begin{aligned}G &= z W_{\text{gate}}^{(e)} \\ U &= z W_{\text{up}}^{(e)} \\ H &= \operatorname{SiLU}(G) \odot U \\ E_e(z) &= H W_{\text{down}}^{(e)}\end{aligned}`,
     'out_grouped = grouped_swiglu(permuted, active_experts)', 'grouped_gemm(permuted, expert_weights, group_sizes)',
     `Run SwiGLU on ${uniqueExperts.length} active experts [${uniqueExperts.join(', ')}]; idle experts perform 0 FLOPs.`,
     dispatch.length * (6 * dim * cfg.moeExpertDim + 5 * cfg.moeExpertDim),

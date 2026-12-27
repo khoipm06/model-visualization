@@ -181,7 +181,7 @@ function executePass(
     const cells = count * cfg.qHeads * seqLen
     const scores = emit(
       'scores', 'Scaled dot products', 'attention', [qRot, kCache], [count, cfg.qHeads, seqLen], ['pos', 'q_head', 'kv_pos'],
-      tex`S_{t,h,s} = \frac{Q'_{t,h} \cdot K'_{s,g(h)}}{\sqrt{d_h}},\quad g(h)=\lfloor h H_{kv}/H_q \rfloor`,
+      tex`\begin{aligned}g(h) &= \lfloor h H_{kv}/H_q \rfloor \\ S_{t,h,s} &= \frac{Q'_{t,h} \cdot K'_{s,g(h)}}{\sqrt{d_h}}\end{aligned}`,
       'scores = einsum("thd,shd->ths", q_rot, repeat_kv(k_cache)) / sqrt(dh)', 'matmul(q, k.T) / sqrt(dh)',
       'Compute GQA query-key similarity across all cached positions.', cells * (2 * cfg.headDim + 1),
     )
@@ -218,7 +218,7 @@ function executePass(
     )
     x = emit(
       'attn_add', 'Attention residual', 'residual', [x, oProj], [count, dim], ['pos', 'dim'],
-      tex`u = x + W_O(\operatorname{Attn}(\operatorname{RMSNorm}(x)))`, 'u = x + attn_out', 'u = residual + hidden_states',
+      tex`\begin{aligned}O &= \operatorname{concat}_h(C) W_O \\ u &= x + O\end{aligned}`, 'u = x + attn_out', 'u = residual + hidden_states',
       'Rejoin pre-norm residual bypass with attention output.', count * dim,
     )
     const ffnNorm = emit(

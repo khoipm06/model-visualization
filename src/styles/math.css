@@ -1,0 +1,19 @@
+.formula-strip,
+.math-box {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 14px 12px;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+/* Center short equations while keeping both ends of wide equations reachable. */
+:is(.formula-strip, .math-box) .katex-display {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  margin: 0;
+}
+
+:is(.formula-strip, .math-box) .katex-display > .katex {
+  font-size: clamp(18px, 1.5vw, 20px);
+}

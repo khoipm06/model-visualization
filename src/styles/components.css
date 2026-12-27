@@ -1,3 +1,5 @@
+@import './math.css';
+
 .stage-stamp {
   position: absolute;
   inset-block-start: 14px;
@@ -186,16 +188,10 @@
 }
 
 .formula-strip {
-  padding: 8px 10px;
   background: var(--paper-subtle);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  color: var(--ink);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin-block-end: 8px;
+  margin-block-end: 12px;
 }
 
 .shape-note {
