@@ -7,6 +7,7 @@ export function mountAppShell(app: HTMLElement, iconUrl: string): void {
         Model Lab
       </h1>
       <a id="back-guide" href="./">Open Guide</a>
+      <button type="button" id="lab-options" aria-expanded="false" aria-controls="lab-settings camera-settings">Settings</button>
       <div class="mobile-drawer-bar">
         <button type="button" id="btn-mob-tree" aria-controls="left-panel" aria-expanded="false" aria-label="Toggle graph tree drawer">Tree</button>
         <button type="button" id="btn-mob-insp" aria-controls="right-panel" aria-expanded="false" aria-label="Toggle inspector drawer">Inspector</button>
@@ -23,7 +24,7 @@ export function mountAppShell(app: HTMLElement, iconUrl: string): void {
       </div>
     </div>
 
-    <div class="topbar-group">
+    <div class="topbar-group" id="lab-settings">
       <label for="depth-select" class="sr-only">Mathematical depth</label>
       <select id="depth-select" aria-label="Mathematical depth">
         <option value="conceptual">Depth: Concept</option><option value="mathematical">Depth: Math</option>
@@ -52,7 +53,7 @@ export function mountAppShell(app: HTMLElement, iconUrl: string): void {
     <main class="stage-panel" id="workspace-stage" tabindex="-1">
       <div class="stage-hud-top">
         <nav class="breadcrumbs" id="breadcrumbs" aria-label="Selection breadcrumbs"></nav>
-        <div class="topbar-group">
+        <div class="topbar-group" id="camera-settings">
           <button type="button" id="btn-nav-back" aria-label="Previous selection in history">←</button>
           <button type="button" id="btn-nav-fwd" aria-label="Next selection in history">→</button>
           <label for="cam-preset-sel" class="sr-only">Camera preset</label>

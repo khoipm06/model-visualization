@@ -1,0 +1,58 @@
+#lab-options {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  #lab-options {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .topbar-group:first-child {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .brand-heading {
+    font-size: 1.05rem;
+  }
+
+  .topbar button {
+    padding-inline: 7px;
+  }
+
+  .app-shell:not(:has(#lab-options[aria-expanded='true'])) {
+    .seg-group[aria-label='Abstraction view'],
+    #camera-settings,
+    #lab-settings,
+    .breadcrumbs {
+      display: none;
+    }
+
+    &:has(.focus-mode) #lab-settings {
+      display: flex;
+    }
+
+    .stage-hud-top {
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .app-shell:has(.focus-mode) .topbar-group:first-child {
+    flex: 0 1 auto;
+  }
+
+  .app-shell:not(:has(.focus-mode)) .scene-host {
+    height: clamp(185px, 100dvh - 328px, 480px);
+    min-height: 185px;
+  }
+
+  .step-caption {
+    gap: 2px;
+  }
+
+  .step-caption-text {
+    overflow-wrap: anywhere;
+  }
+}

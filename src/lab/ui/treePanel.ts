@@ -105,7 +105,7 @@ export function renderTreePanel(
         const decodeWord = VOCABULARY[s.primaryRun.tokens[s.promptTokens.length] ?? 0] ?? '?'
         const kvLen = s.promptTokens.length + 1
         const kvBytes = decodeFullKv?.kvPayloadBytes ?? kvLen * s.config.layers * 2 * s.config.kvHeads * s.config.headDim * 4
-        s.statusNotice = `Investigation 2: Decode pass processes 1 token ("${decodeWord}") yet attends ${kvLen} cached KV positions (${kvBytes.toLocaleString()} B across all ${s.config.layers} layers).`
+        s.statusNotice = `“${decodeWord}” reads ${kvLen} cached positions. The KV cache now holds ${kvBytes.toLocaleString()} bytes across ${s.config.layers} layers.`
         store.emit()
       },
     },

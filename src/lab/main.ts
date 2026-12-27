@@ -5,6 +5,7 @@ import './styles/tokens.css'
 import './styles/layout.css'
 import './styles/components.css'
 import './styles/panels.css'
+import './styles/mobile.css'
 import iconUrl from '../../assets/icon.svg'
 import { guideLink, guideStep, selectionFrom, operationFor } from '../navigation.ts'
 
@@ -55,6 +56,10 @@ const gpuBadge = document.getElementById('gpu-badge')!
 const narrow = window.matchMedia('(max-width: 1023px)')
 const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link')!
 const header = app.querySelector('header')!
+const options = document.getElementById('lab-options')!
+options.addEventListener('click', () => {
+  options.setAttribute('aria-expanded', String(options.getAttribute('aria-expanded') !== 'true'))
+})
 const stage = app.querySelector('main')!
 let previousDrawer: 'none' | 'left' | 'right' = 'none'
 narrow.addEventListener('change', () => {
@@ -157,6 +162,7 @@ function syncTopbarAndHud(): void {
   repBtn.setAttribute('aria-pressed', String(s.collapsedBlocks))
   document.getElementById('btn-legend')?.setAttribute('aria-pressed', String(s.showLegend))
   document.getElementById('btn-proj')!.textContent = currentProjection === 'orthographic' ? 'Ortho' : 'Persp'
+  if (s.mobileDrawer !== 'none' || s.focusMode) options.setAttribute('aria-expanded', 'false')
   if (s.focusMode) s.mobileDrawer = 'none'
   document.getElementById('btn-mob-tree')?.setAttribute('aria-expanded', String(s.mobileDrawer === 'left'))
   document.getElementById('btn-mob-insp')?.setAttribute('aria-expanded', String(s.mobileDrawer === 'right'))
@@ -239,7 +245,8 @@ function renderAll(): void {
     } else if (store.state.focusMode) {
       document.getElementById('btn-focus-mode')?.focus()
     } else if (narrow.matches) {
-      document.getElementById(previousDrawer === 'left' ? 'btn-mob-tree' : 'btn-mob-insp')?.focus()
+      document.getElementById(previousDrawer === 'left' ? 'btn-mob-tree' : 'btn-mob-insp')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
     }
     previousDrawer = drawer
   }
