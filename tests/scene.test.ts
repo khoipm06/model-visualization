@@ -10,6 +10,7 @@ test('every architectural step binds clickable 3D meshes across Dense, MoE, and 
       const steps = buildSteps(mode, pass)
       const built = buildTransformerModel(mode, pass)
       for (const step of steps) {
+        assert.equal(built.labels.filter(l => l.stepId === step.id).length, mode === 'compare' ? 2 : 1, step.id)
         const matched = built.bindings.filter((b) => b.stepId === step.id)
         assert.ok(matched.length > 0, `Missing 3D mesh binding for step ${step.id} in ${mode}/${pass}`)
       }

@@ -10,6 +10,17 @@ export interface DraftingLabelAnchor {
   readonly priority: 'banner' | 'stage' | 'active'
 }
 
+function definition(anchor: DraftingLabelAnchor): string | undefined {
+  switch (anchor.stepId) {
+    case 'qkv_rope': return 'RoPE encodes position by rotating queries and keys.'
+    case 'gqa_kv': return 'Grouped-query attention shares cached keys and values across query heads.'
+    case 'ffn_block': return anchor.id.startsWith('moe-')
+      ? 'A mixture of experts routes each token to two networks plus a shared one.'
+      : 'SwiGLU uses a Swish gate to control which features pass through.'
+    case 'causal_attn': return 'Each token can read itself and earlier tokens only.'
+  }
+}
+
 export class DraftingLabelProjector {
   private readonly layerEl: HTMLDivElement
   private anchors: readonly DraftingLabelAnchor[] = []
@@ -52,6 +63,15 @@ export class DraftingLabelProjector {
         })
       }
       this.layerEl.appendChild(btn)
+      const meaning = definition(a)
+      if (meaning) {
+        const tip = document.createElement('span')
+        tip.className = 'label-definition'
+        tip.id = 'definition-' + a.id
+        tip.textContent = meaning
+        btn.setAttribute('aria-describedby', tip.id)
+        this.layerEl.appendChild(tip)
+      }
       this.nodes.set(a.id, btn)
     }
   }

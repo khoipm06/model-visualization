@@ -373,3 +373,24 @@
     font-size: 0.8rem;
   }
 }
+
+.label-definition {
+  display: none;
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  inline-size: min(300px, 40%);
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--paper-sheet);
+  border-radius: var(--radius);
+  font-size: var(--text-body);
+  z-index: 11;
+}
+
+@media (min-width: 768px) {
+  .scene-label-layer:not(:has(.draft-label:hover)) .draft-label:focus-visible + .label-definition,
+  .draft-label:hover + .label-definition {
+    display: block;
+  }
+}

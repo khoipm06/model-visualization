@@ -346,6 +346,11 @@ function buildTrack(args: {
   )
   pushLabel('out', 'probabilities', `Next: "${probs[0]?.token ?? '?'}"`, `${(probs[0]!.prob * 100).toFixed(1)}% · default model`, STAGE_X.probabilities, 4.6, 0)
 
+  pushLabel('attention-norm', 'attn_norm', 'Attention pre-norm', 'Rescale before attention', STAGE_X.attn_norm, 3.5, 0)
+  pushLabel('context', 'context_out', 'Mix values', 'Combine all 8 heads', STAGE_X.context_out, 3.5, 0)
+  pushLabel('attention-add', 'residual_1', 'Residual add', 'Input + attention', STAGE_X.residual_1, 3.5, 0)
+  pushLabel('ffn-norm', 'ffn_norm', 'FFN pre-norm', 'Rescale before gating', STAGE_X.ffn_norm, 3.5, 0)
+  pushLabel('logits', 'lm_head', 'Output head', 'Score 16 tokens', STAGE_X.lm_head, 3.5, 0)
   return root
 }
 

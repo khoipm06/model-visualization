@@ -93,7 +93,10 @@ const narrow = window.matchMedia('(max-width: 959px)')
 const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link')!
 const header = app.querySelector('header')!
 const stage = app.querySelector('main')!
-narrow.addEventListener('change', () => store.setMobileGuideOpen(false))
+narrow.addEventListener('change', () => {
+  if (store.state.mobileGuideOpen) store.setMobileGuideOpen(false)
+  else focusCaption.hidden = !store.state.focusMode && !narrow.matches
+})
 
 const renderer = new TransformerSceneRenderer(sceneHost, {
   onSelectStep: (stepId) => {
@@ -122,7 +125,8 @@ function syncUi(reason: 'full' | 'step' | 'focus' | 'motion'): void {
   btnFocus.setAttribute('aria-pressed', String(s.focusMode))
   btnGuide.setAttribute('aria-expanded', String(s.mobileGuideOpen))
   btnExitFocus.hidden = !s.focusMode
-  focusCaption.hidden = !s.focusMode
+  focusCaption.hidden = !s.focusMode && !narrow.matches
+  focusCaptionTitle.hidden = !s.focusMode
   focusCaptionTitle.textContent = `${active.title} — ${active.shapeSummary}`
   focusCaptionText.textContent = active.summary
 
@@ -153,7 +157,7 @@ function syncUi(reason: 'full' | 'step' | 'focus' | 'motion'): void {
 
   renderer.setPlayback(s.playing, s.pulseProgress)
   if (reason === 'full') {
-    const overview = active.id === 'embedding'
+    const overview = active.id === 'embedding' && !narrow.matches
     renderer.rebuildModel(s.mode, s.pass, active, !overview)
     if (overview) renderer.resetView(s.mode, active)
   } else if (reason === 'step') {
