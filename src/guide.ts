@@ -5,7 +5,7 @@ import './styles/layout.css'
 import './styles/components.css'
 import iconUrl from '../assets/icon.svg'
 
-import { selectionFrom } from './navigation.ts'
+import { labLink, selectionFrom } from './navigation.ts'
 import { getPassContext } from './model/illustrative.ts'
 import type { ArchMode, PassMode } from './model/types.ts'
 import { TransformerSceneRenderer } from './scene/renderer.ts'
@@ -29,20 +29,20 @@ app.innerHTML = `
       </h1>
       <div class="seg-control" role="group" aria-label="Model architecture">
         <button type="button" data-mode="dense">Dense</button>
-        <button type="button" data-mode="moe">MoE</button>
+        <button type="button" data-mode="moe" title="Mixture of experts">MoE</button>
         <button type="button" data-mode="compare">Compare</button>
       </div>
       <div class="seg-control" role="group" aria-label="Inference pass">
         <button type="button" data-pass="prefill">Prefill</button>
-        <button type="button" data-pass="decode">Decode (KV)</button>
+        <button type="button" data-pass="decode">Decode</button>
       </div>
     </div>
 
     <div class="header-group">
-      <a id="open-lab" href="?view=lab">Inference lab →</a>
-      <button type="button" id="btn-guide" class="mobile-only" aria-expanded="false">${ICONS.guide}<span>Guide</span></button>
-      <button type="button" id="btn-reset">${ICONS.reset}<span>Reset view</span></button>
-      <button type="button" id="btn-focus" aria-pressed="false">${ICONS.focus}<span>Focus</span></button>
+      <a id="open-lab" href="?view=lab" aria-describedby="example-note"><span>Inference </span>Lab →</a>
+      <button type="button" id="btn-guide" class="mobile-only" aria-controls="guide-pane" aria-expanded="false">${ICONS.guide}<span>Guide</span></button>
+      <button type="button" id="btn-reset" aria-label="Reset view" title="Reset view">${ICONS.reset}<span>Reset view</span></button>
+      <button type="button" id="btn-focus" aria-label="Focus" title="Focus" aria-pressed="false">${ICONS.focus}<span>Focus</span></button>
     </div>
   </header>
 
@@ -50,9 +50,10 @@ app.innerHTML = `
 
   <div class="workspace" id="workspace">
     <main class="stage-area" id="stage-main" tabindex="-1">
-      <div class="stage-stamp" aria-hidden="true">
+      <div class="stage-stamp">
         <span class="stage-stamp-title" id="stamp-title"></span>
         <span class="stage-stamp-sub" id="stamp-sub"></span>
+        <span class="stage-stamp-sub" id="example-note">Explore this example in the Lab with synthetic weights.</span>
       </div>
       <div class="scene-host" id="scene-host"></div>
       <div class="stage-bottom-stack">
@@ -88,11 +89,17 @@ const btnFocus = document.getElementById('btn-focus') as HTMLButtonElement
 const btnExitFocus = document.getElementById('btn-exit-focus') as HTMLButtonElement
 const btnGuide = document.getElementById('btn-guide') as HTMLButtonElement
 
+const narrow = window.matchMedia('(max-width: 959px)')
+const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link')!
+const header = app.querySelector('header')!
+const stage = app.querySelector('main')!
+narrow.addEventListener('change', () => store.setMobileGuideOpen(false))
+
 const renderer = new TransformerSceneRenderer(sceneHost, {
   onSelectStep: (stepId) => {
     store.setPlaying(false)
     store.selectStepId(stepId)
-    if (!store.state.focusMode && window.matchMedia("(max-width: 959px)").matches) store.setMobileGuideOpen(true)
+    if (!store.state.focusMode && narrow.matches) store.setMobileGuideOpen(true)
   },
 })
 
@@ -125,19 +132,30 @@ function syncUi(reason: 'full' | 'step' | 'focus' | 'motion'): void {
   const archLabel = s.mode === 'dense' ? 'Dense Pre-Norm Transformer' : s.mode === 'moe' ? 'MoE Pre-Norm Transformer' : 'Dense vs MoE Comparison'
   stampTitle.textContent = archLabel
   stampSub.textContent = s.pass === 'decode'
-    ? `Cached decode ("${passCtx.activeTokens[0]}" → ${passCtx.kvLength} KV) · Illustrative values`
-    : `Prefill (${passCtx.activeTokens.join(' · ')}) · Illustrative values`
+    ? `Cached decode ("${passCtx.activeTokens[0]}" → ${passCtx.kvLength} KV)`
+    : `Prefill (${passCtx.activeTokens.join(' · ')})`
 
   if (reason !== 'motion') {
-    const destination = new URLSearchParams({ view: 'lab', mode: s.mode, pass: s.pass, step: active.id })
-    document.querySelector<HTMLAnchorElement>('#open-lab')!.href = '?' + destination
+    document.querySelector<HTMLAnchorElement>('#open-lab')!.href = labLink({ mode: s.mode, pass: s.pass, step: active.id })
+    if (reason === 'step' || (reason === 'full' && (s.mode !== 'dense' || s.pass !== 'prefill' || location.search))) {
+      history.replaceState(null, '', '?' + new URLSearchParams({ mode: s.mode, pass: s.pass, step: active.id }))
+    }
     renderWalkthrough(guidePane, store)
+    if (reason === 'focus') {
+      const wasOpen = stage.inert
+      skipLink.inert = header.inert = stage.inert = s.mobileGuideOpen
+      if (s.mobileGuideOpen) guidePane.querySelector('button')?.focus()
+      else if (s.focusMode) btnExitFocus.focus()
+      else if (wasOpen && narrow.matches) btnGuide.focus()
+      else btnFocus.focus()
+    }
   }
 
   renderer.setPlayback(s.playing, s.pulseProgress)
   if (reason === 'full') {
-    renderer.rebuildModel(s.mode, s.pass, active, false)
-    renderer.resetView(s.mode, active)
+    const overview = active.id === 'embedding'
+    renderer.rebuildModel(s.mode, s.pass, active, !overview)
+    if (overview) renderer.resetView(s.mode, active)
   } else if (reason === 'step') {
     renderer.highlightStep(active, true)
   } else if (reason === 'focus') {
@@ -179,11 +197,14 @@ backdropEl.addEventListener('click', () => store.setMobileGuideOpen(false))
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === 'Escape' && store.state.mobileGuideOpen) {
+    store.setMobileGuideOpen(false)
+    return
+  }
   const tag = (e.target as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
   if (e.key === 'Escape') {
     if (store.state.focusMode) store.setFocusMode(false)
-    else if (store.state.mobileGuideOpen) store.setMobileGuideOpen(false)
   } else if (e.key === 'f' || e.key === 'F') {
     store.setFocusMode(!store.state.focusMode)
   } else if (e.key === 'r' || e.key === 'R') {

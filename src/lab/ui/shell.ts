@@ -6,10 +6,10 @@ export function mountAppShell(app: HTMLElement, iconUrl: string): void {
         <img src="${iconUrl}" alt="" width="20" height="20" />
         Model Lab
       </h1>
-      <a id="back-guide" href="./">← Guide</a>
+      <a id="back-guide" href="./">Open Guide</a>
       <div class="mobile-drawer-bar">
-        <button type="button" id="btn-mob-tree" aria-expanded="false" aria-label="Toggle graph tree drawer">Tree</button>
-        <button type="button" id="btn-mob-insp" aria-expanded="false" aria-label="Toggle inspector drawer">Inspector</button>
+        <button type="button" id="btn-mob-tree" aria-controls="left-panel" aria-expanded="false" aria-label="Toggle graph tree drawer">Tree</button>
+        <button type="button" id="btn-mob-insp" aria-controls="right-panel" aria-expanded="false" aria-label="Toggle inspector drawer">Inspector</button>
       </div>
       <div class="seg-group" role="group" aria-label="Architecture execution mode">
         <button type="button" data-mode="dense">Dense</button>

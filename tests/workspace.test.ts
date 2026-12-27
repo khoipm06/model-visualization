@@ -28,10 +28,12 @@ test('every guide selection opens an operation in the corresponding inference pa
   }
 })
 
-test('invalid links start at dense prefill attention', () => {
-  assert.deepEqual(selectionFrom(new URLSearchParams('mode=x&pass=y&step=constructor')), {
-    mode: 'dense', pass: 'prefill', step: 'causal_attn',
-  })
+test('empty and invalid links start at dense prefill embeddings', () => {
+  for (const query of ['', 'mode=x&pass=y&step=constructor']) {
+    assert.deepEqual(selectionFrom(new URLSearchParams(query)), {
+      mode: 'dense', pass: 'prefill', step: 'embedding',
+    })
+  }
 })
 
 test('playback follows the selected layer and returns the sampled token to the input', async () => {

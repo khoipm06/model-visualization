@@ -27,7 +27,7 @@ export function selectionFrom(query: URLSearchParams): Selection {
   return {
     mode: mode === 'compare' || mode === 'moe' ? mode : 'dense',
     pass: query.get('pass') === 'decode' ? 'decode' : 'prefill',
-    step: step && Object.hasOwn(operations, step) ? step as StepId : 'causal_attn',
+    step: step && Object.hasOwn(operations, step) ? step as StepId : 'embedding',
   }
 }
 
@@ -49,5 +49,18 @@ export function guideStep(op: string): StepId {
     case 'final_norm': case 'logits': return 'lm_head'
     case 'probabilities': case 'greedy': return 'probabilities'
     default: return 'ffn_block'
+  }
+}
+
+export function labLink({ mode, pass, step }: Selection): string {
+  return '?' + new URLSearchParams({ view: 'lab', mode, pass, step, from: 'guide' })
+}
+
+export function guideLink(entry: URLSearchParams, current: Selection) {
+  const returning = entry.get('from') === 'guide' && entry.has('step')
+  const { mode, pass, step } = returning ? selectionFrom(entry) : current
+  return {
+    href: '?' + new URLSearchParams({ mode, pass, step }),
+    label: returning ? '← Resume Guide' : 'Open Guide',
   }
 }

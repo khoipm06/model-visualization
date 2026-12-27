@@ -6,7 +6,7 @@ import './styles/layout.css'
 import './styles/components.css'
 import './styles/panels.css'
 import iconUrl from '../../assets/icon.svg'
-import { guideStep, selectionFrom, operationFor } from '../navigation.ts'
+import { guideLink, guideStep, selectionFrom, operationFor } from '../navigation.ts'
 
 import { escapeHtml } from './core/escape.ts'
 import type { DepthLevel, ExecutionMode, LayoutPreset, ViewMode } from './core/types.ts'
@@ -38,6 +38,8 @@ if (query.has('step') && !location.hash) {
 }
 document.documentElement.dataset.theme = store.state.theme
 mountAppShell(app, iconUrl)
+const guide = document.querySelector<HTMLAnchorElement>('#back-guide')!
+const entry = location.hash ? new URLSearchParams() : query
 
 const workspaceBody = document.getElementById('workspace-body')!
 const drawerBackdrop = document.getElementById('drawer-backdrop')!
@@ -50,6 +52,15 @@ const breadcrumbsEl = document.getElementById('breadcrumbs')!
 const legendEl = document.getElementById('stage-legend')!
 const captionEl = document.getElementById('step-caption')!
 const gpuBadge = document.getElementById('gpu-badge')!
+const narrow = window.matchMedia('(max-width: 1023px)')
+const skipLink = document.querySelector<HTMLAnchorElement>('.skip-link')!
+const header = app.querySelector('header')!
+const stage = app.querySelector('main')!
+let previousDrawer: 'none' | 'left' | 'right' = 'none'
+narrow.addEventListener('change', () => {
+  store.state.mobileDrawer = 'none'
+  store.emit()
+})
 
 let currentProjection: 'orthographic' | 'perspective' = 'orthographic'
 const renderer = new InferenceSceneRenderer(
@@ -124,8 +135,9 @@ function syncTopbarAndHud(): void {
   const s = store.state
   const active = store.getActiveEvent()
   const activeRun = store.getActiveRun()
-  const back = new URLSearchParams({ mode: s.mode, pass: active.phase, step: guideStep(active.op) })
-  document.querySelector<HTMLAnchorElement>('#back-guide')!.href = '?' + back
+  const back = guideLink(entry, { mode: s.mode, pass: active.phase, step: guideStep(active.op) })
+  guide.href = back.href
+  guide.textContent = back.label
   const status = document.getElementById('run-status')!
   status.textContent = s.workerBusy ? 'Computing…' : s.statusNotice
   status.hidden = !status.textContent
@@ -145,6 +157,7 @@ function syncTopbarAndHud(): void {
   repBtn.setAttribute('aria-pressed', String(s.collapsedBlocks))
   document.getElementById('btn-legend')?.setAttribute('aria-pressed', String(s.showLegend))
   document.getElementById('btn-proj')!.textContent = currentProjection === 'orthographic' ? 'Ortho' : 'Persp'
+  if (s.focusMode) s.mobileDrawer = 'none'
   document.getElementById('btn-mob-tree')?.setAttribute('aria-expanded', String(s.mobileDrawer === 'left'))
   document.getElementById('btn-mob-insp')?.setAttribute('aria-expanded', String(s.mobileDrawer === 'right'))
 
@@ -153,9 +166,10 @@ function syncTopbarAndHud(): void {
       ? 'WebGL2 · CPU Compute · WebGPU Adapter'
       : 'WebGL2 · CPU Compute'
 
+  skipLink.inert = header.inert = stage.inert = profilerDock.inert = s.mobileDrawer !== 'none'
   workspaceBody.classList.toggle('focus-mode', s.focusMode)
-  workspaceBody.classList.toggle('left-collapsed', s.leftCollapsed)
-  workspaceBody.classList.toggle('right-collapsed', s.rightCollapsed)
+  workspaceBody.classList.toggle('left-collapsed', !narrow.matches && s.leftCollapsed)
+  workspaceBody.classList.toggle('right-collapsed', !narrow.matches && s.rightCollapsed)
   leftPanel.classList.toggle('drawer-open', s.mobileDrawer === 'left')
   rightPanel.classList.toggle('drawer-open', s.mobileDrawer === 'right')
   drawerBackdrop.hidden = s.mobileDrawer === 'none'
@@ -216,6 +230,18 @@ function renderAll(): void {
       bar.querySelector('button')!.addEventListener('click', () => { store.state.mobileDrawer = 'none'; store.emit() })
       panel.prepend(bar)
     }
+  }
+  const drawer = store.state.mobileDrawer
+  if (drawer !== previousDrawer) {
+    if (drawer !== 'none') {
+      const panel = drawer === 'left' ? leftPanel : rightPanel
+      panel.querySelector<HTMLButtonElement>('.drawer-close-bar button')?.focus()
+    } else if (store.state.focusMode) {
+      document.getElementById('btn-focus-mode')?.focus()
+    } else if (narrow.matches) {
+      document.getElementById(previousDrawer === 'left' ? 'btn-mob-tree' : 'btn-mob-insp')?.focus()
+    }
+    previousDrawer = drawer
   }
   renderer.setExecutionMotion(store.state.playing, store.state.stepProgress, store.state.reverse)
   syncScene()

@@ -17,7 +17,7 @@ export class AtlasStore {
   public state: AtlasState = {
     mode: 'dense',
     pass: 'prefill',
-    stepIndex: 4,
+    stepIndex: 0,
     focusMode: false,
     mobileGuideOpen: false,
     playing: false,
