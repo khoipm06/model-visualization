@@ -31,6 +31,7 @@ export class DraftingLabelProjector {
     for (const a of anchors) {
       const btn = document.createElement('button')
       btn.type = 'button'
+      btn.style.width = 'max-content'
       btn.className = `draft-label ${a.priority === 'banner' ? 'is-banner' : ''}`
       btn.disabled = a.stepId === null
       const strong = document.createElement('span')
@@ -60,6 +61,8 @@ export class DraftingLabelProjector {
     width: number,
     height: number,
     activeStepId: StepId,
+    bottom: number,
+    top: number,
   ): void {
     if (width < 40 || height < 40) return
     const placed: { x1: number; y1: number; x2: number; y2: number }[] = []
@@ -72,42 +75,37 @@ export class DraftingLabelProjector {
     })
 
     for (const a of ordered) {
-      const el = this.nodes.get(a.id)
-      if (!el) continue
+      this.nodes.get(a.id)?.classList.toggle('is-active', a.stepId === activeStepId)
+    }
+    // Measure all labels before writing positions to avoid repeated layout during orbit.
+    const labels = ordered.map(a => {
+      const el = this.nodes.get(a.id)!
+      return { a, el, bw: el.offsetWidth, bh: el.offsetHeight }
+    })
+    const visible = new Set<HTMLButtonElement>()
+    for (const { a, el, bw, bh } of labels) {
       const isActive = a.stepId === activeStepId
-      el.classList.toggle('is-active', isActive)
-
       this.vec.copy(a.worldPos).project(camera)
-      if (this.vec.z < -1 || this.vec.z > 1) {
-        el.style.display = 'none'
-        continue
-      }
+      if (Math.abs(this.vec.z) > 1 || Math.abs(this.vec.x) > 1 || Math.abs(this.vec.y) > 1) continue
       const rawX = (this.vec.x * 0.5 + 0.5) * width
       const rawY = (-this.vec.y * 0.5 + 0.5) * height
-      if (rawX < 16 || rawX > width - 16 || rawY < 32 || rawY > height - 64) {
-        el.style.display = 'none'
-        continue
-      }
+      if (bw + 12 > width || bh > height - bottom - top) continue
+      const x = THREE.MathUtils.clamp(rawX, bw / 2 + 6, width - bw / 2 - 6)
+      const y = THREE.MathUtils.clamp(rawY, top + bh, height - bottom)
+      if (!isActive && Math.abs(y - rawY) > bh / 2) continue
 
-      el.style.display = 'flex'
-      const bw = Math.max(76, el.offsetWidth || 104)
-      const bh = Math.max(24, el.offsetHeight || 30)
-      const halfW = bw / 2 + 6
-      const x = Math.max(halfW, Math.min(width - halfW, rawX))
-      const y = Math.max(bh + 14, Math.min(height - 64, rawY))
-      const box = { x1: x - bw / 2 - 4, y1: y - bh - 4, x2: x + bw / 2 + 4, y2: y + 4 }
-
-      const overlaps = !isActive && placed.some(
-        (p) => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2),
-      )
-      if (overlaps) {
-        el.style.display = 'none'
-        continue
-      }
-      placed.push(box)
+      // Both tracks can have an active label at the same projected position.
+      const candidates = isActive ? [y, y + bh + 8, y - bh - 8] : [y]
+      const position = candidates.find(edge => edge >= top + bh && edge <= height - bottom &&
+        !placed.some(p => x + bw / 2 + 6 > p.x1 && x - bw / 2 - 6 < p.x2 &&
+          edge + 6 > p.y1 && edge - bh - 6 < p.y2))
+      if (position === undefined) continue
+      placed.push({ x1: x - bw / 2, y1: position - bh, x2: x + bw / 2, y2: position })
+      visible.add(el)
       el.style.left = `${x.toFixed(1)}px`
-      el.style.top = `${y.toFixed(1)}px`
+      el.style.top = `${position.toFixed(1)}px`
     }
+    for (const { el } of labels) el.style.visibility = visible.has(el) ? 'visible' : 'hidden'
   }
 
   public dispose(): void {
